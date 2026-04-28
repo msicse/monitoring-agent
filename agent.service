@@ -1,0 +1,46 @@
+[Unit]
+Description=Server Monitoring Agent
+Documentation=https://github.com/your-org/monitoring-agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# --- User/Group ---
+# Run as a dedicated non-root user for security
+User=monitoring-agent
+Group=monitoring-agent
+
+# --- Working directory & paths ---
+WorkingDirectory=/opt/monitoring-agent
+ExecStart=/opt/monitoring-agent/venv/bin/python -m agent.main
+
+# --- Environment ---
+# Sensitive values (token, URL) are injected via EnvironmentFile
+# Create /etc/monitoring-agent/agent.env with AGENT_TOKEN=... etc.
+EnvironmentFile=-/etc/monitoring-agent/agent.env
+
+# --- Restart policy ---
+# Restart on any failure; wait 5s before retrying
+Restart=on-failure
+RestartSec=5s
+# Give up after 3 restarts within 60 seconds (prevents crash loops)
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# --- Security hardening ---
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# Allow writing logs only to /var/log/monitoring-agent
+ReadWritePaths=/var/log/monitoring-agent
+
+# --- Logging ---
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=monitoring-agent
+
+[Install]
+WantedBy=multi-user.target

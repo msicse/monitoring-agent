@@ -1,0 +1,116 @@
+# Agent Configuration
+# Override any value by setting the corresponding environment variable.
+# ENV variable format: AGENT_<SECTION>_<KEY> (all uppercase)
+# Example: AGENT_SERVER_URL=https://api.example.com
+
+server:
+  # Base URL of the Laravel API backend
+  url: "http://localhost:8000"
+  # API version prefix
+  api_prefix: "/api/v1"
+  # Request timeout in seconds
+  timeout: 10
+  # Max retry attempts for failed requests
+  max_retries: 3
+  # Backoff factor between retries (seconds)
+  retry_backoff: 2
+
+agent:
+  # Unique token issued by the backend after registration
+  # Override via ENV: AGENT_TOKEN (never commit real tokens)
+  token: ""
+  # Hostname override — defaults to system hostname if empty
+  hostname: ""
+  # How often (seconds) to send a heartbeat
+  heartbeat_interval: 30
+  # How often (seconds) to collect and send metrics
+  metrics_interval: 60
+
+monitoring:
+  # Disk alert threshold (percent) — used in Phase 6
+  disk_alert_threshold: 85
+  # Minimum disk partition size (MB) to include in metrics
+  disk_min_size_mb: 100
+
+alerts:
+  # Master switch for alert emission
+  enabled: true
+  # Minimum seconds before sending the same alert again
+  cooldown_seconds: 900
+  # Severity level used for disk threshold alerts
+  disk_severity: "warning"
+  # Severity level used for backup failure alerts
+  backup_failure_severity: "critical"
+  # Severity level used for offline alerts
+  offline_severity: "critical"
+
+queue:
+  # File path for persisted outbound retry queue
+  file: "state/retry_queue.json"
+  # Max payloads kept in queue before dropping oldest
+  max_items: 2000
+  # How many queued items to process per main-loop iteration
+  flush_batch_size: 25
+  # Base seconds for exponential retry backoff
+  base_backoff_seconds: 5
+  # Max seconds for retry backoff
+  max_backoff_seconds: 300
+
+mysql:
+  # Set enabled: false if MySQL is not installed on this server
+  enabled: true
+  host: "127.0.0.1"
+  port: 3306
+  user: "monitoring"
+  # Override via ENV: AGENT_MYSQL_PASSWORD (never commit real passwords)
+  password: ""
+  # Connection timeout in seconds
+  connect_timeout: 5
+
+backup:
+  # Master switch for automated backups
+  enabled: true
+  # How often to run backups (seconds)
+  interval_seconds: 21600
+
+  database:
+    # Run mysqldump backup
+    enabled: true
+    # Path to mysqldump binary (or command available in PATH)
+    mysqldump_bin: "mysqldump"
+    # Dump all databases by default
+    all_databases: true
+
+  files:
+    # Run restic file backup
+    enabled: true
+    # Path to restic binary (or command available in PATH)
+    restic_bin: "restic"
+    # File paths to include in restic backup
+    paths: []
+
+  storage:
+    # Local staging folder for temporary SQL dump files
+    local_staging_dir: "state/backups"
+    # Restic repository URL/path (s3:, b2:, local path, etc.)
+    repository: ""
+    # Restic repository password
+    password: ""
+
+logging:
+  # Log level: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: "INFO"
+  # Log format: "json" (production) or "text" (development)
+  format: "json"
+  # Log file path (empty = stdout only)
+  file: "logs/agent.log"
+  # Max log file size in MB before rotation
+  max_size_mb: 10
+  # Number of rotated log files to keep
+  backup_count: 5
+  # Rotation mode: size | time
+  rotation_mode: "size"
+  # For time rotation: S, M, H, D, midnight, W0-W6
+  rotate_when: "midnight"
+  # For time rotation: rotate every N units of rotate_when
+  rotate_interval: 1

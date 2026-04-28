@@ -1,0 +1,17 @@
+# Core
+PyYAML==6.0.2
+python-dotenv==1.0.1
+
+# HTTP client (Phase 2 — API communication)
+requests==2.32.3
+urllib3==2.2.3
+
+# System metrics (Phase 3 — monitoring)
+psutil==6.1.1
+
+# MySQL monitoring (Phase 4)
+PyMySQL==1.1.1
+
+# Testing
+pytest==8.3.5
+pytest-mock==3.14.0
