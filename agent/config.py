@@ -29,6 +29,7 @@ _ENV_MAP = {
     "AGENT_TOKEN":          ("agent",  "token"),
     "AGENT_HOSTNAME":       ("agent",  "hostname"),
     "AGENT_SERVER_URL":     ("server", "url"),
+    "AGENT_SERVER_API_PREFIX": ("server", "api_prefix"),
     "AGENT_LOGGING_LEVEL":  ("logging","level"),
     "AGENT_MYSQL_PASSWORD": ("mysql",  "password"),
     "AGENT_BACKUP_REPOSITORY": ("backup", "storage.repository"),

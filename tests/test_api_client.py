@@ -27,7 +27,7 @@ def config():
     return {
         "server": {
             "url":          "http://localhost:8000",
-            "api_prefix":   "/api/v1",
+            "api_prefix":   "/api",
             "timeout":      5,
             "max_retries":  2,
             "retry_backoff": 0,  # zero backoff so tests run fast
@@ -145,6 +145,36 @@ class TestBackupReport:
         assert kwargs["headers"]["X-Delivery-Id"] == "abc"
         assert kwargs["headers"]["X-Replay-Attempt"] == "2"
 
+    def test_backup_report_uses_expected_path(self, client):
+        client.set_token("valid-token")
+        mock_resp = _mock_response(200, {"status": "ok"})
+        with patch.object(client._session, "request", return_value=mock_resp) as mock_req:
+            client.send_backup_report({"status": "success"})
+        args, _ = mock_req.call_args
+        assert args[1] == "http://localhost:8000/api/backup-report"
+
+
+class TestLogs:
+    def test_send_log_success(self, client):
+        client.set_token("valid-token")
+        mock_resp = _mock_response(200, {"status": "ok"})
+        payload = {
+            "level": "WARNING",
+            "logger": "agent.collectors.mysql",
+            "message": "MySQL auth failure",
+            "funcName": "collect_mysql",
+            "filename": "mysql.py",
+            "lineno": 62,
+            "error_code": 1045,
+            "timestamp": "2025-04-28T10:30:00+00:00",
+        }
+        with patch.object(client._session, "request", return_value=mock_resp) as mock_req:
+            result = client.send_log(payload)
+        assert result["status"] == "ok"
+        args, kwargs = mock_req.call_args
+        assert args[1] == "http://localhost:8000/api/logs"
+        assert kwargs["json"]["error_code"] == 1045
+
 
 class TestAlerts:
     def test_send_alert_success(self, client):
@@ -165,6 +195,14 @@ class TestAlerts:
         _, kwargs = mock_req.call_args
         assert kwargs["headers"]["X-Delivery-Id"] == "queue-id-1"
         assert kwargs["headers"]["X-Replay-Attempt"] == "1"
+
+    def test_send_metrics_uses_expected_path(self, client):
+        client.set_token("valid-token")
+        mock_resp = _mock_response(200, {"status": "ok"})
+        with patch.object(client._session, "request", return_value=mock_resp) as mock_req:
+            client.send_metrics({"cpu": {}})
+        args, _ = mock_req.call_args
+        assert args[1] == "http://localhost:8000/api/metrics"
 
 
 # ---------------------------------------------------------------------------

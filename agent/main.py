@@ -14,7 +14,7 @@ import sys
 import time
 
 from agent.config import load_config
-from agent.logger import setup_logging, get_logger
+from agent.logger import setup_logging, get_logger, enable_backend_log_shipping
 from agent.api_client import AgentApiClient, AgentApiError, AgentAuthError, AgentNetworkError
 from agent.registration import ensure_registered
 from agent.collectors.metrics import collect_metrics
@@ -251,6 +251,9 @@ class AgentRunner:
         except Exception:
             log.exception("Fatal: could not register agent with backend. Exiting.")
             sys.exit(1)
+
+        if enable_backend_log_shipping(self._client, self.config):
+            log.info("Backend log shipping enabled")
 
         while self.running:
             try:

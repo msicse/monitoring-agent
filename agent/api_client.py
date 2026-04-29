@@ -120,17 +120,24 @@ class AgentApiClient:
 
     def send_metrics(self, payload: dict, delivery_headers: dict | None = None) -> dict:
         """
-        POST /agents/metrics
+        POST /metrics
         Requires Bearer token. Returns {"status": "ok"}.
         """
-        return self._request("POST", "/agents/metrics", json=payload, auth=True, headers_extra=delivery_headers)
+        return self._request("POST", "/metrics", json=payload, auth=True, headers_extra=delivery_headers)
 
     def send_backup_report(self, payload: dict, delivery_headers: dict | None = None) -> dict:
         """
-        POST /agents/backups/report
+        POST /backup-report
         Requires Bearer token. Returns {"status": "ok"}.
         """
-        return self._request("POST", "/agents/backups/report", json=payload, auth=True, headers_extra=delivery_headers)
+        return self._request("POST", "/backup-report", json=payload, auth=True, headers_extra=delivery_headers)
+
+    def send_log(self, payload: dict) -> dict:
+        """
+        POST /logs
+        Requires Bearer token. Returns {"status": "ok"}.
+        """
+        return self._request("POST", "/logs", json=payload, auth=True)
 
     def send_alert(self, payload: dict, delivery_headers: dict | None = None) -> dict:
         """

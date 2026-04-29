@@ -24,6 +24,12 @@ class TestApplyEnvOverrides:
             result = _apply_env_overrides(config)
         assert result["server"]["url"] == "https://prod.example.com"
 
+    def test_server_api_prefix_override(self):
+        config = {"agent": {}, "server": {"api_prefix": "/api/v1"}, "logging": {}}
+        with patch.dict(os.environ, {"AGENT_SERVER_API_PREFIX": "/api"}):
+            result = _apply_env_overrides(config)
+        assert result["server"]["api_prefix"] == "/api"
+
     def test_no_override_when_env_absent(self):
         config = {"agent": {"token": "original"}, "server": {}, "logging": {}}
         env = {k: v for k, v in os.environ.items() if not k.startswith("AGENT_")}

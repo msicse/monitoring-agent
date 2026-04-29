@@ -114,3 +114,6 @@ logging:
   rotate_when: "midnight"
   # For time rotation: rotate every N units of rotate_when
   rotate_interval: 1
+  # Ship WARNING+ logs to backend /logs endpoint after registration
+  ship_to_backend: true
+  ship_level: "WARNING"

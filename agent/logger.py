@@ -15,8 +15,17 @@ import logging
 import logging.handlers
 import json
 import sys
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+_STANDARD_LOG_RECORD_FIELDS = {
+    "name", "msg", "args", "levelname", "levelno", "pathname", "filename",
+    "module", "exc_info", "exc_text", "stack_info", "lineno", "funcName",
+    "created", "msecs", "relativeCreated", "thread", "threadName", "processName",
+    "process", "taskName", "message", "asctime",
+}
 
 
 class _JsonFormatter(logging.Formatter):
@@ -123,3 +132,66 @@ def setup_logging(config: dict) -> None:
 def get_logger(name: str) -> logging.Logger:
     """Return a named logger. Always use module-level names, e.g. 'agent.main'."""
     return logging.getLogger(name)
+
+
+class _BackendLogHandler(logging.Handler):
+    """Ships structured warning/error logs to backend via a caller-provided sender."""
+
+    def __init__(self, sender, level: int) -> None:
+        super().__init__(level=level)
+        self._sender = sender
+        self._local = threading.local()
+
+    def emit(self, record: logging.LogRecord) -> None:
+        # Prevent recursion if sender code itself logs.
+        if getattr(self._local, "sending", False):
+            return
+        if record.name.startswith("agent.api_client") or record.name.startswith("agent.logger"):
+            return
+
+        payload = {
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "funcName": record.funcName,
+            "filename": record.filename,
+            "lineno": record.lineno,
+            "timestamp": datetime.fromtimestamp(record.created, timezone.utc).isoformat(),
+        }
+
+        for key, value in record.__dict__.items():
+            if key in _STANDARD_LOG_RECORD_FIELDS or key.startswith("_"):
+                continue
+            payload[key] = value
+
+        try:
+            self._local.sending = True
+            self._sender(payload)
+        except Exception:
+            # Best effort only; never crash app because of log shipping.
+            pass
+        finally:
+            self._local.sending = False
+
+
+def enable_backend_log_shipping(client, config: dict) -> bool:
+    """
+    Attach a backend log shipping handler to root logger.
+
+    Returns True when handler was attached, False when disabled.
+    """
+    log_cfg = config.get("logging", {})
+    if not bool(log_cfg.get("ship_to_backend", True)):
+        return False
+
+    level_name = str(log_cfg.get("ship_level", "WARNING")).upper()
+    ship_level = getattr(logging, level_name, logging.WARNING)
+    root_logger = logging.getLogger()
+
+    for handler in root_logger.handlers:
+        if isinstance(handler, _BackendLogHandler):
+            return True
+
+    handler = _BackendLogHandler(sender=client.send_log, level=ship_level)
+    root_logger.addHandler(handler)
+    return True
